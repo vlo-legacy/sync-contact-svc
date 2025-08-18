@@ -21,20 +21,20 @@ import (
 )
 
 type application struct {
-	config       config
-	logger       *zap.SugaredLogger
-	wg           sync.WaitGroup
-	csvWatcher   *csv.Watcher
+	config        config
+	logger        *zap.SugaredLogger
+	wg            sync.WaitGroup
+	csvWatcher    *csv.Watcher
 	kafkaProducer *kafka.Producer
 }
 
 type config struct {
-	port        int
-	env         string
-	version     string
-	csvDir      string
+	port         int
+	env          string
+	version      string
+	csvDir       string
 	pollInterval time.Duration
-	kafkaCfg    kafkaConfig
+	kafkaCfg     kafkaConfig
 }
 
 type kafkaConfig struct {

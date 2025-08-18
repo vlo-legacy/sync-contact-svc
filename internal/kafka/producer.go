@@ -57,11 +57,11 @@ func NewProducer(logger *zap.SugaredLogger, config ProducerConfig) *Producer {
 
 func (p *Producer) Close() error {
 	var contactErr, fraudErr error
-	
+
 	if p.contactWriter != nil {
 		contactErr = p.contactWriter.Close()
 	}
-	
+
 	if p.fraudWriter != nil {
 		fraudErr = p.fraudWriter.Close()
 	}
@@ -117,7 +117,7 @@ func (p *Producer) PublishContacts(ctx context.Context, contacts []models.Contac
 		return fmt.Errorf("failed to write contact messages to Kafka: %w", err)
 	}
 
-	p.logger.Infow("published contacts to Kafka", 
+	p.logger.Infow("published contacts to Kafka",
 		"topic", p.contactTopic,
 		"source", sourceFileName,
 		"count", len(messages),
@@ -236,7 +236,7 @@ func (p *Producer) PublishFraudData(ctx context.Context, fraudData []models.Frau
 		return fmt.Errorf("failed to write fraud messages to Kafka: %w", err)
 	}
 
-	p.logger.Infow("published fraud data to Kafka", 
+	p.logger.Infow("published fraud data to Kafka",
 		"topic", p.fraudTopic,
 		"source", sourceFileName,
 		"count", len(messages),
