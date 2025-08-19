@@ -2,15 +2,16 @@
 FROM golang:1.23-alpine AS builder
 WORKDIR /app
 
-# Copy go files
+# First, download external dependencies only
 COPY go.mod go.sum ./
+RUN go mod download
+
+# Then copy source code and build in offline mode
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 
-# Verify module structure and build
-RUN go mod tidy && \
-    go mod verify && \
-    CGO_ENABLED=0 GOOS=linux go build -v -o api ./cmd/api
+# Build in offline mode to prevent remote module resolution
+RUN GOPROXY=off GOSUMDB=off CGO_ENABLED=0 GOOS=linux go build -mod=readonly -o api ./cmd/api
 
 # The run stage
 FROM alpine:3
