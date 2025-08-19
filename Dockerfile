@@ -1,5 +1,5 @@
 # The build stage
-FROM golang:1.23-alpine AS builder
+FROM golang:1.25 AS builder
 WORKDIR /app
 
 # Copy go mod files
