@@ -1,0 +1,26 @@
+# Binaries
+api
+sync-contact-svc
+*.exe
+
+# Development files
+.git
+.gitignore
+.envrc
+run-local.bat
+
+# Documentation
+README.md
+
+# Test data files (but keep the csv directory structure)
+phone_fraud_list.csv
+csv/*.csv
+csv/backup/*.csv
+
+# IDE files
+.vscode
+.idea
+
+# OS files
+.DS_Store
+Thumbs.db

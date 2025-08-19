@@ -1,6 +1,6 @@
 module gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc
 
-go 1.23.0
+go 1.24.3
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0
