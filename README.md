@@ -36,6 +36,7 @@ Environment variables:
 | `ENV` | `development` | Environment name |
 | `SERVICE_VERSION` | `1.0.0` | Service version |
 | `CSV_DIRECTORY` | `./csv` | Directory to watch for CSV files |
+| `CSV_BACKUP_DIRECTORY` | `./csv/backup` | Directory to move processed CSV files |
 | `CSV_POLL_INTERVAL` | `10s` | Polling interval for file changes |
 | `KAFKA_BROKERS` | `localhost:9092` | Comma-separated Kafka broker addresses |
 | `KAFKA_CONTACT_TOPIC` | `vlo_contact.sync.contact_data` | Kafka topic for contact events |

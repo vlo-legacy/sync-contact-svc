@@ -26,7 +26,7 @@ type statusResponse struct {
 
 func (app *application) healthCheckHandler(w http.ResponseWriter, r *http.Request) {
 	response := healthResponse{
-		Status:      "available",
+		Status:      "ok",
 		Environment: app.config.env,
 		Version:     app.config.version,
 		Timestamp:   time.Now().UTC().Format(time.RFC3339),

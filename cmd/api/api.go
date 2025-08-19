@@ -33,6 +33,7 @@ type config struct {
 	env          string
 	version      string
 	csvDir       string
+	backupDir    string
 	pollInterval time.Duration
 	kafkaCfg     kafkaConfig
 }
@@ -153,9 +154,10 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 
 func (app *application) startCSVWatcher(ctx context.Context) error {
 	watcherConfig := csv.WatcherConfig{
-		WatchDirectory: app.config.csvDir,
-		PollInterval:   app.config.pollInterval,
-		FileHandler:    app.handleCSVFile,
+		WatchDirectory:  app.config.csvDir,
+		BackupDirectory: app.config.backupDir,
+		PollInterval:    app.config.pollInterval,
+		FileHandler:     app.handleCSVFile,
 	}
 
 	watcher, err := csv.NewWatcher(app.logger, watcherConfig)

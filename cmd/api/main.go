@@ -33,6 +33,7 @@ func startApp() {
 		env:          env.GetString("ENV", "development"),
 		version:      env.GetString("SERVICE_VERSION", "1.0.0"),
 		csvDir:       env.GetString("CSV_DIRECTORY", "./csv"),
+		backupDir:    env.GetString("CSV_BACKUP_DIRECTORY", "./csv/backup"),
 		pollInterval: env.GetDuration("CSV_POLL_INTERVAL", 10*time.Second),
 		kafkaCfg: kafkaConfig{
 			brokers:      strings.Split(env.GetString("KAFKA_BROKERS", "localhost:9092"), ","),
