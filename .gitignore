@@ -35,10 +35,6 @@ bin/
 dist/
 
 # CSV files and processing markers
-csv/
-*.csv
-*.csv.processed
-*.csv.error
 
 # OS generated files
 .DS_Store
