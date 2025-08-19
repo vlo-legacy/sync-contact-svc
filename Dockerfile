@@ -2,11 +2,15 @@
 FROM golang:1.23-alpine AS builder
 WORKDIR /app
 
-# Copy all source code first to resolve internal modules
-COPY . .
+# Copy go files
+COPY go.mod go.sum ./
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
 
-# Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -o api ./cmd/api
+# Verify module structure and build
+RUN go mod tidy && \
+    go mod verify && \
+    CGO_ENABLED=0 GOOS=linux go build -v -o api ./cmd/api
 
 # The run stage
 FROM alpine:3
