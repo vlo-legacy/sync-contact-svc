@@ -5,15 +5,15 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
 	"time"
 
+	"sync-contact-svc/internal/models"
+
 	"github.com/google/uuid"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/consts"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/models"
+
 	"go.uber.org/zap"
 )
 
@@ -163,25 +163,25 @@ func (p *Parser) generateContactID(contact models.ContactData) string {
 
 // determineDataType determines the type of data based on filename and headers
 func (p *Parser) determineDataType(filePath string, headers []string) string {
-	filename := strings.ToLower(filepath.Base(filePath))
+	// filename := strings.ToLower(filepath.Base(filePath))
 
-	// Check filename patterns first
-	if strings.Contains(filename, consts.FRAUD_FILE_PATTERN) ||
-		strings.Contains(filename, consts.SPAM_FILE_PATTERN) ||
-		strings.Contains(filename, consts.BLACKLIST_FILE_PATTERN) {
-		return "fraud"
-	}
+	// // Check filename patterns first
+	// if strings.Contains(filename, consts.FRAUD_FILE_PATTERN) ||
+	// 	strings.Contains(filename, consts.SPAM_FILE_PATTERN) ||
+	// 	strings.Contains(filename, consts.BLACKLIST_FILE_PATTERN) {
+	// 	return "fraud"
+	// }
 
-	// Check headers for fraud-specific fields
-	headerStr := strings.ToLower(strings.Join(headers, ","))
-	if strings.Contains(headerStr, "phone_number") &&
-		strings.Contains(headerStr, "risk_level") &&
-		strings.Contains(headerStr, "type") {
-		return "fraud"
-	}
+	// // Check headers for fraud-specific fields
+	// headerStr := strings.ToLower(strings.Join(headers, ","))
+	// if strings.Contains(headerStr, "phone_number") &&
+	// 	strings.Contains(headerStr, "risk_level") &&
+	// 	strings.Contains(headerStr, "type") {
+	// 	return "fraud"
+	// }
 
 	// Default to contact data
-	return "contact"
+	return "fraud"
 }
 
 // mapRecordToFraud maps a CSV record to FraudData struct

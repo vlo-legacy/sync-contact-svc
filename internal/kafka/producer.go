@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"time"
 
+	"sync-contact-svc/internal/csv"
+	"sync-contact-svc/internal/models"
+
 	"github.com/segmentio/kafka-go"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/csv"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/models"
 	"go.uber.org/zap"
 )
 
@@ -19,17 +21,18 @@ type Producer struct {
 	logger        *zap.SugaredLogger
 	contactTopic  string
 	fraudTopic    string
+	brokers       []string
 }
 
 type ProducerConfig struct {
-	Brokers      []string
+	Brokers      string
 	ContactTopic string
 	FraudTopic   string
 }
 
 func NewProducer(logger *zap.SugaredLogger, config ProducerConfig) *Producer {
 	contactWriter := &kafka.Writer{
-		Addr:         kafka.TCP(config.Brokers...),
+		Addr:         kafka.TCP(strings.Split(config.Brokers, ",")...),
 		Topic:        config.ContactTopic,
 		RequiredAcks: kafka.RequireAll,
 		Balancer:     &kafka.LeastBytes{},
@@ -38,7 +41,7 @@ func NewProducer(logger *zap.SugaredLogger, config ProducerConfig) *Producer {
 	}
 
 	fraudWriter := &kafka.Writer{
-		Addr:         kafka.TCP(config.Brokers...),
+		Addr:         kafka.TCP(strings.Split(config.Brokers, ",")...),
 		Topic:        config.FraudTopic,
 		RequiredAcks: kafka.RequireAll,
 		Balancer:     &kafka.LeastBytes{},
@@ -52,6 +55,7 @@ func NewProducer(logger *zap.SugaredLogger, config ProducerConfig) *Producer {
 		logger:        logger,
 		contactTopic:  config.ContactTopic,
 		fraudTopic:    config.FraudTopic,
+		brokers:       strings.Split(config.Brokers, ","),
 	}
 }
 
@@ -285,4 +289,25 @@ func (p *Producer) PublishSingleFraudData(ctx context.Context, fraud models.Frau
 	)
 
 	return nil
+}
+
+// PublishMessage publishes a message to a specified topic
+func (p *Producer) PublishMessage(ctx context.Context, topic, key string, value []byte) error {
+	// Create a new writer for the specified topic
+	writer := &kafka.Writer{
+		Addr:         kafka.TCP(p.brokers...),
+		Topic:        topic,
+		RequiredAcks: kafka.RequireAll,
+		Balancer:     &kafka.LeastBytes{},
+		WriteTimeout: 10 * time.Second,
+		ReadTimeout:  10 * time.Second,
+	}
+	defer writer.Close()
+
+	message := kafka.Message{
+		Key:   []byte(key),
+		Value: value,
+	}
+
+	return writer.WriteMessages(ctx, message)
 }

@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"sync-contact-svc/internal/consts"
+
 	"github.com/fsnotify/fsnotify"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/consts"
 	"go.uber.org/zap"
 )
 

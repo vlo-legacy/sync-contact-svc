@@ -11,41 +11,24 @@ import (
 	"syscall"
 	"time"
 
+	"sync-contact-svc/internal/config"
+	"sync-contact-svc/internal/csv"
+	"sync-contact-svc/internal/env"
+	"sync-contact-svc/internal/kafka"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/csv"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/env"
-	"gitlab.osdev.cloud/f19/vlo/be/sync-contact-svc/internal/kafka"
+
 	"go.uber.org/zap"
 )
 
 type application struct {
-	config        config
+	config        config.Config
 	logger        *zap.SugaredLogger
 	wg            sync.WaitGroup
 	csvWatcher    *csv.Watcher
 	kafkaProducer *kafka.Producer
-}
-
-type config struct {
-	port         int
-	env          string
-	version      string
-	csvDir       string
-	backupDir    string
-	pollInterval time.Duration
-	kafkaCfg     kafkaConfig
-}
-
-type kafkaConfig struct {
-	brokers      []string
-	contactTopic string
-	fraudTopic   string
-}
-
-func (cf *config) getAddr() string {
-	return fmt.Sprintf(":%d", cf.port)
 }
 
 func (app *application) mount() http.Handler {
@@ -68,16 +51,20 @@ func (app *application) mount() http.Handler {
 
 	r.Get("/health", app.healthCheckHandler)
 	r.Get("/status", app.statusHandler)
+	r.Get("/consumer/status", app.consumerStatusHandler)
+
+	// Manual trigger endpoints
+	r.Post("/trigger/check-csv", app.triggerCSVCheckHandler)
 
 	return r
 }
 
 func (app *application) run(mux http.Handler) error {
-	ctx, cancel := context.WithCancel(context.Background())
+	_, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	srv := &http.Server{
-		Addr:         app.config.getAddr(),
+		Addr:         fmt.Sprintf(":%d", app.config.ServerConfig.Port),
 		Handler:      mux,
 		WriteTimeout: time.Second * 30,
 		ReadTimeout:  time.Second * 10,
@@ -89,12 +76,12 @@ func (app *application) run(mux http.Handler) error {
 	// Handle shutdown signal
 	go app.handleShutdown(srv, cancel, shutdown)
 
-	// Start CSV watcher
-	if err := app.startCSVWatcher(ctx); err != nil {
-		return fmt.Errorf("failed to start CSV watcher: %w", err)
-	}
+	// Start CSV watcher - DISABLED: Using Kafka consumer instead
+	// if err := app.startCSVWatcher(ctx); err != nil {
+	// 	return fmt.Errorf("failed to start CSV watcher: %w", err)
+	// }
 
-	app.logger.Infow("server has started", "addr", app.config.getAddr(), "env", app.config.env)
+	app.logger.Info("Server started", "port", app.config.ServerConfig.Port)
 
 	err := srv.ListenAndServe()
 	if !errors.Is(err, http.ErrServerClosed) {
@@ -106,8 +93,7 @@ func (app *application) run(mux http.Handler) error {
 		return err
 	}
 
-	app.logger.Infow("server has stopped", "addr", app.config.getAddr(), "env", app.config.env)
-
+	app.logger.Info("Server stopped")
 	return nil
 }
 
@@ -116,7 +102,7 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	s := <-quit
 
-	app.logger.Infow("signal caught", "signal", s.String())
+	app.logger.Info("Signal caught", "signal", s.String())
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer shutdownCancel()
@@ -127,24 +113,24 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 		return
 	}
 
-	// Stop CSV watcher
-	if app.csvWatcher != nil {
-		if err := app.csvWatcher.Stop(); err != nil {
-			app.logger.Errorw("failed to stop CSV watcher", "error", err)
-		}
-	}
+	// Stop CSV watcher - DISABLED: Using Kafka consumer instead
+	// if app.csvWatcher != nil {
+	// 	if err := app.csvWatcher.Stop(); err != nil {
+	// 		app.logger.Errorw("Failed to stop CSV watcher", "error", err)
+	// 	}
+	// }
 
 	// Close Kafka producer
 	if app.kafkaProducer != nil {
 		if err := app.kafkaProducer.Close(); err != nil {
-			app.logger.Errorw("failed to close Kafka producer", "error", err)
+			app.logger.Errorw("Failed to close Kafka producer", "error", err)
 		}
 	}
 
 	// Cancel background workers
 	cancel()
 
-	app.logger.Infow("completing background tasks", "addr", app.config.getAddr(), "env", app.config.env)
+	app.logger.Info("Completing background tasks")
 
 	// Wait for background goroutines to finish
 	app.wg.Wait()
@@ -154,9 +140,9 @@ func (app *application) handleShutdown(srv *http.Server, cancel context.CancelFu
 
 func (app *application) startCSVWatcher(ctx context.Context) error {
 	watcherConfig := csv.WatcherConfig{
-		WatchDirectory:  app.config.csvDir,
-		BackupDirectory: app.config.backupDir,
-		PollInterval:    app.config.pollInterval,
+		WatchDirectory:  app.config.CSVConfig.CSVDirectory,
+		BackupDirectory: app.config.CSVConfig.BackupDirectory,
+		PollInterval:    app.config.CSVConfig.PollInterval,
 		FileHandler:     app.handleCSVFile,
 	}
 
