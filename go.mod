@@ -11,7 +11,7 @@ require (
 	go.uber.org/zap v1.27.0
 )
 
-require github.com/lib/pq v1.10.9 // indirect
+require github.com/lib/pq v1.10.9
 
 require (
 	github.com/klauspost/compress v1.15.9 // indirect
