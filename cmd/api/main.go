@@ -15,7 +15,6 @@ import (
 	"sync-contact-svc/internal/env"
 	"sync-contact-svc/internal/kafka"
 	"sync-contact-svc/internal/scheduler"
-	"sync-contact-svc/internal/worker"
 
 	"go.uber.org/zap"
 )
@@ -87,12 +86,12 @@ func startApp() {
 	defer sched.Stop()
 	logger.Info("Started scheduler")
 
-	worker.DoCheckHasNewSpamData(kafkaProducer, &config.Config{
-		KafkaConfig: &config.KafkaConfig{
-			CSVTopic: cfg.KafkaConfig.CSVTopic,
-		},
-	})
-	logger.Info("Started worker")
+	// worker.DoCheckHasNewSpamData(kafkaProducer, &config.Config{
+	// 	KafkaConfig: &config.KafkaConfig{
+	// 		CSVTopic: cfg.KafkaConfig.CSVTopic,
+	// 	},
+	// })
+	// logger.Info("Started worker")
 
 	// Create CSV consumer
 	consumerConfig := kafka.ConsumerConfig{

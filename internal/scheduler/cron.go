@@ -25,7 +25,7 @@ func NewScheduler(producer *kafka.Producer, cfg *config.Config) *Scheduler {
 	}
 
 	// Get cron schedule from environment variable, default to every hour
-	cronSchedule := getEnv("CRON_SCHEDULE", "@every 1h")
+	cronSchedule := getEnv("CRON_SCHEDULE", "@every 24h")
 
 	startTime := time.Now()
 	// Schedule CSV check with panic recovery
