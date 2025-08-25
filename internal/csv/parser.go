@@ -27,6 +27,14 @@ type ParseResult struct {
 	DataType  string
 }
 
+// CSVRowCounter counts rows with phone numbers in CSV files
+type CSVRowCounter struct{}
+
+// NewCSVRowCounter creates a new CSVRowCounter instance
+func NewCSVRowCounter() *CSVRowCounter {
+	return &CSVRowCounter{}
+}
+
 func NewParser(logger *zap.SugaredLogger) *Parser {
 	return &Parser{
 		logger: logger,
@@ -231,4 +239,70 @@ func (p *Parser) mapRecordToFraud(record []string, headerMap map[string]int) (mo
 // generateFraudID creates a unique UUID for fraud record
 func (p *Parser) generateFraudID(fraud models.FraudData) string {
 	return uuid.New().String()
+}
+
+// CountPhoneNumbers counts the number of rows with valid phone numbers in a CSV file
+func (c *CSVRowCounter) CountPhoneNumbers(reader io.Reader) (int, error) {
+	csvReader := csv.NewReader(reader)
+	csvReader.TrimLeadingSpace = true
+
+	// Read header row to determine phone number column
+	headers, err := csvReader.Read()
+	if err != nil {
+		return 0, fmt.Errorf("failed to read CSV headers: %w", err)
+	}
+
+	// Find phone number column index
+	phoneColIndex := -1
+	for i, header := range headers {
+		headerLower := strings.ToLower(strings.TrimSpace(header))
+		if headerLower == "phone_number" || headerLower == "phone" || headerLower == "phonenumber" {
+			phoneColIndex = i
+			break
+		}
+	}
+
+	if phoneColIndex == -1 {
+		return 0, fmt.Errorf("no phone number column found in CSV headers")
+	}
+
+	count := 0
+	for {
+		record, err := csvReader.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			// Skip invalid rows but continue counting
+			continue
+		}
+
+		// Check if phone number column has a valid value
+		if phoneColIndex < len(record) {
+			phoneNumber := strings.TrimSpace(record[phoneColIndex])
+			if c.isValidPhoneNumber(phoneNumber) {
+				count++
+			}
+		}
+	}
+
+	return count, nil
+}
+
+// isValidPhoneNumber checks if a phone number string is valid (non-empty and contains digits)
+func (c *CSVRowCounter) isValidPhoneNumber(phoneNumber string) bool {
+	if phoneNumber == "" {
+		return false
+	}
+
+	// Check if the string contains at least some digits
+	hasDigit := false
+	for _, char := range phoneNumber {
+		if char >= '0' && char <= '9' {
+			hasDigit = true
+			break
+		}
+	}
+
+	return hasDigit
 }
