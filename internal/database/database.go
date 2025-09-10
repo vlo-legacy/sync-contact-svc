@@ -10,7 +10,7 @@ import (
 	"sync-contact-svc/internal/models"
 
 	"github.com/google/uuid"
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 var db *sql.DB
@@ -28,7 +28,7 @@ func Init() error {
 		host, port, user, password, dbname, sslmode)
 
 	var err error
-	db, err = sql.Open("postgres", psqlInfo)
+	db, err = sql.Open("pgx", psqlInfo)
 	if err != nil {
 		return fmt.Errorf("failed to open database: %w", err)
 	}
